@@ -28,7 +28,8 @@ function FieldLabel({ label, info }) {
     )
 }
 
-export function FormField({ label, error, hint, info, htmlFor, stacked = false, className, children }) {
+/** `labelClassName` sets the label column's width (`w-32` by default); on a narrow box the field wraps under it. */
+export function FormField({ label, error, hint, info, htmlFor, stacked = false, className, labelClassName = 'w-32', children }) {
     if (stacked || !label) {
         return (
             <div className={cn('space-y-1', className)}>
@@ -44,11 +45,11 @@ export function FormField({ label, error, hint, info, htmlFor, stacked = false, 
     }
 
     return (
-        <div className={cn('grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-x-3', className)}>
-            <label htmlFor={htmlFor} className="pt-2 text-xs font-medium text-zinc-600">
+        <div className={cn('flex flex-wrap items-start gap-x-3 gap-y-1', className)}>
+            <label htmlFor={htmlFor} className={cn('shrink-0 pt-2 text-xs font-medium text-zinc-600', labelClassName)}>
                 <FieldLabel label={label} info={info} />
             </label>
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0 flex-[1_1_12rem] space-y-1">
                 {children}
                 <FieldMessage error={error} hint={hint} />
             </div>

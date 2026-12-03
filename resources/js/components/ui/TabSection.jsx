@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { readStorage, writeStorage } from '../../lib/browser'
 import { cn } from '../../lib/cn'
+
+import { revealInRow } from './Pills'
 
 function store(storageKey, value) {
     if (storageKey) {
@@ -41,6 +43,9 @@ export function TabSection({ tabs, defaultTab, storageKey, value, onChange, flus
     }, [storageKey])
     const selected = value ?? stored
     const active = tabs.find((tab) => tab.key === selected) ?? tabs[0]
+    const strip = useRef(null)
+
+    useEffect(() => revealInRow(strip.current, strip.current?.querySelector('[aria-selected=true]')), [active.key])
 
     function select(key) {
         setStored(key)
@@ -51,13 +56,13 @@ export function TabSection({ tabs, defaultTab, storageKey, value, onChange, flus
     return (
         <section className={cn('min-w-0 rounded border border-zinc-200 bg-white', className)}>
             <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t border-b border-zinc-200 bg-zinc-50 px-2.5">
-                <div role="tablist" className="flex max-w-full items-center gap-3 overflow-x-auto overflow-y-hidden">
+                <div ref={strip} role="tablist" className="panel-scroll flex max-w-full min-w-0 items-center gap-3 overflow-x-auto overflow-y-hidden">
                     {tabs.map((tab) => (
                         <Tab key={tab.key} tab={tab} active={tab.key === active.key} onSelect={() => select(tab.key)} />
                     ))}
                 </div>
                 {active.hint && <span className="text-[0.6875rem] text-zinc-500">{active.hint}</span>}
-                {active.actions && <div className="ml-auto flex items-center gap-2 py-1">{active.actions}</div>}
+                {active.actions && <div className="ml-auto flex items-center gap-2 py-1 max-sm:w-full max-sm:flex-wrap max-sm:justify-end">{active.actions}</div>}
             </header>
             <div role="tabpanel" className={cn(!flush && 'p-2.5', bodyClassName)}>
                 {active.content}

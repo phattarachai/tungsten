@@ -45,7 +45,8 @@ before relying on a prop not listed here.
 | `TabSection` | `tabs` (`key`, `label`, `count`, `content`, `actions`), `value` + `onChange` or `storageKey`, `flush` |
 | `RecordLayout` | `title`, `subtitle`, `tabs`, `meta`, `actions`, `pager`, `width` |
 | `RecordPager` | `previousUrl`, `nextUrl` |
-| `GroupedNav`, `NavList` | side navs (grouped boxes / a plain list) |
+| `GroupedNav`, `NavList` | side navs (grouped boxes / a plain list); below `lg` `GroupedNav` is a `NavSwitcher` |
+| `NavSwitcher` | `items` (as `GroupedNav`) — one button naming the current item that opens the list, for phones |
 | `Stepper` | `steps` (`label`, `state`, `tone`, lines) |
 | `Timeline`, `TimelineEvent`, `TimelineHead`, `TimelineDivider` | an event history |
 
@@ -53,7 +54,8 @@ before relying on a prop not listed here.
 
 | Component | Main props |
 |---|---|
-| `FormField` | `label`, `error`, `hint`, `info` (ⓘ tooltip), `stacked`, `htmlFor` |
+| `FormField` | `label`, `error`, `hint`, `info` (ⓘ tooltip), `stacked`, `htmlFor`, `labelClassName` (`w-32`) |
+| `FormActions` | `onCancel`, `cancelLabel`, `submitLabel`, `onSubmit` (else it submits the form), `processing`, `start` — the sticky save bar at a form's end |
 | `Input`, `Textarea`, `Select` (`size="sm"`) | native props; a width class replaces their full width |
 | `PasswordInput` | an `Input` for passwords with a show / hide eye button inside (`strings.showPassword` / `hidePassword`); use it for every password field |
 | `Combobox` | `options` (`value`, `label`, `meta`, `avatar`), `value`, `onChange`, `multiple`, `clearable`, `size`, `label`, `onSearch` |
@@ -61,7 +63,7 @@ before relying on a prop not listed here.
 | `Checkbox` | `checked`, `onChange(checked)`, `label`, `hint`, `error`, `indeterminate` |
 | `Switch` | `checked`, `onChange`, `label` |
 | `DatePicker`, `DateTimePicker`, `DateRangePicker` | ISO values, shown in พ.ศ.; `clearable`, `min`, `max` |
-| `RichText` (from `@tungsten/rich-text`) | `value` / `onChange` (HTML), `onUploadImage`, `headings`, `placeholder`, `invalid` — needs the `@tiptap/*` packages |
+| `RichText` (from `@tungsten/rich-text`) | `value` / `onChange` (HTML), `onUploadImage`, `headings`, `placeholder`, `invalid`, `extensions` (list, or `(kit) => list`), `toolbar(editor, { disabled })`, `toHtml(editor)` — needs the `@tiptap/*` packages; `RichTextButton` for toolbar buttons |
 | `RichTextView` | `html` — stored rich text, read-only |
 | `PickerDialog` | `open`, `title`, `options` or `url` (+ `queryKey`), `counts` (×qty), `onPick`, `onClose`, `error` — picture-card picker |
 | `FormDialog` | `title`, `processing`, `onSubmit`, `onClose`, `submitLabel` — doesn't close on click-away |
@@ -91,4 +93,7 @@ before relying on a prop not listed here.
 `useTableQuery` (`setSearch`, `setSort`, `setPage`, `setPerPage`, `setFilter`, `setFilters`, `clear`),
 `applyQuery`, `useQueryState`, `useCarriedQuery`, `withQuery`, `usePersistentState`, `sendJson` / `getJson` /
 `postJson`, `linkProps` / `urlOf` / `methodOf` (every href prop takes a string or `{url, method}`), `cn`, `number`,
-`relative`, `formatThaiDate`, `todayKey`, `setStrings` / `strings`, `createTungstenApp`, `tungstenResolver`.
+`relative`, `formatThaiDate` and the other `thaiDate` helpers (`parseIso`, `dayKey`, `addDays`, `addMonths`, `clampDate` …),
+`uid`, `sortRows` / `nextSort`, `useCollapsedGroups`, `widthUnless`, `RICH_TEXT_CLASS`, `setStrings` / `strings`,
+`createTungstenApp` (`slots`: `banner`, `topbarEnd`, `search`, `shellEnd` — a component given `{ panel }` or a map by
+panel id with `'*'`), `registerSlots`, `tungstenResolver`.

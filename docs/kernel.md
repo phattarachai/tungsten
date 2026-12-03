@@ -53,8 +53,14 @@ lets a test fail loudly instead.
 `HandleTungstenRequests` extends `Inertia\Middleware` with its own root view, `tungsten::app`, so the host app's
 `HandleInertiaRequests` (if any, for other package UIs) keeps its own. It shares, lazily: `auth` (user + logout
 URL), `panel` (id, label, chip, rail, brand, help URL, home, environment), `panels` (the switcher), `nav`,
-`breadcrumbs`, `layout` (the route's `->layout()`) and `flash` (`session('flash')`, a string or `{message, tone}`). React reads them with `usePage()`;
-routes and nav are never hard-coded client-side.
+`breadcrumbs`, `layout` (the route's `->layout()`) and `flash` (`session('flash')`, a string or `{message, tone}`; `status`
+is read as `tone`). React reads them with `usePage()`; routes and nav are never hard-coded client-side.
+
+`Panel::share(fn (Request $request) => [...])` adds an app's own props to one panel (a banner list, the record the page
+shows). The closure runs on every request of that panel, so a value that costs a query goes in a closure of its own,
+which Inertia resolves only when the response asks for it. A key the kernel shares is refused with a `LogicException`
+rather than merged: a replaced `panel` or `nav` breaks the shell, which is the failure `GuardReservedProps` exists for
+on the page side.
 
 ## The profile page
 
@@ -83,7 +89,19 @@ gate aborts before the panel's shared props exist. A 500 keeps Laravel's page wh
 topbar (breadcrumbs, a page's `toolbar`, the help `?`, the user menu), `main`, and an `Aside` slot beside `main`
 that pushes the page narrower and resizes from its left edge (`DockResize`).
 The topbar stays one line at any width: below `xl` the breadcrumbs show only the current page (truncated, full
-label on hover), and below `lg` the global search is an icon button.
+label on hover), and below `lg` the global search is an icon button. Below `md` the html font size steps down from
+125% to 112.5% so a phone fits a list's columns.
+
+The app adds to the shell through slots, not by forking `AppLayout`: `createTungstenApp({ slots })` registers a
+`banner` (above the topbar; it scrolls away while the topbar stays sticky, so no sticky offset changes), `topbarEnd`,
+`search` (an app's own launchpad instead of `GlobalSearch`) and `shellEnd` (a widget that lives across visits). Each
+is a component given `{ panel }`, or a map by panel id with a `'*'` fallback. They are registered once, at boot,
+because `AppLayout` is a persistent layout that every page shares; a per-page prop would remount them on each visit.
+
+The `search` slot exists instead of a bigger `GlobalSearch` (decided 2026-12-03, for f11's WS1 launchpad): its sources
+run their own queries with exact-match ranking, count totals up to a cap, link to the full list and show the record
+the page is on. Growing `GlobalSearch` to all of that is a new contract; the slot lets such an app keep its launchpad
+while everything else moves onto the kernel.
 
 ## Client-side rules
 

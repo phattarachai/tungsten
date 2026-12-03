@@ -1,8 +1,13 @@
 import { Check, Pencil, X } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 
 import { cn } from '../../lib/cn'
 
+import { revealInRow } from './Pills'
+
 const TAG_ICONS = { pencil: Pencil }
+
+const REACHED = ['current', 'cancel', 'end']
 
 const CURRENT_TONES = {
     zinc: {
@@ -140,8 +145,13 @@ function Step({ step, next }) {
 }
 
 export function Stepper({ steps, className }) {
+    const row = useRef(null)
+    const current = steps.findLastIndex((step) => REACHED.includes(step.state))
+
+    useEffect(() => revealInRow(row.current, row.current?.querySelector('ol')?.children[current]), [current])
+
     return (
-        <div className={cn('overflow-x-auto overflow-y-hidden', className)}>
+        <div ref={row} className={cn('panel-scroll overflow-x-auto overflow-y-hidden', className)}>
             <ol className="grid min-w-max auto-cols-[minmax(6.5rem,1fr)] grid-flow-col py-1 md:min-w-0">
                 {steps.map((step, index) => (
                     <Step key={step.key} step={step} next={steps[index + 1]} />

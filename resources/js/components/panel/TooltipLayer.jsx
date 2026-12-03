@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 const GAP = 6
+const EDGE = 8
 const SELECTOR = '[title], [data-tip]'
 
 function tipOf(element) {
@@ -23,13 +24,25 @@ function placement(rect) {
     const above = rect.top > 40
 
     return {
-        left: Math.min(Math.max(rect.left + rect.width / 2, 100), window.innerWidth - 100),
+        left: rect.left + rect.width / 2,
         ...(above ? { bottom: window.innerHeight - rect.top + GAP } : { top: rect.bottom + GAP }),
     }
 }
 
 export function TooltipLayer() {
     const [tip, setTip] = useState(null)
+    const box = useRef(null)
+
+    useLayoutEffect(() => {
+        const element = box.current
+
+        if (!tip || !element) {
+            return
+        }
+
+        const half = element.offsetWidth / 2
+        element.style.left = `${Math.min(Math.max(tip.left, half + EDGE), window.innerWidth - half - EDGE)}px`
+    }, [tip])
 
     useEffect(() => {
         let current = null
@@ -80,9 +93,10 @@ export function TooltipLayer() {
 
     return createPortal(
         <div
+            ref={box}
             role="tooltip"
             style={{ position: 'fixed', left: tip.left, top: tip.top, bottom: tip.bottom }}
-            className="pointer-events-none z-70 max-w-xs -translate-x-1/2 rounded bg-zinc-900 px-2 py-1 text-[0.6875rem] leading-snug whitespace-pre-line text-white shadow-lg"
+            className="pointer-events-none z-70 w-max max-w-[min(20rem,calc(100vw-1rem))] -translate-x-1/2 rounded bg-zinc-900 px-2 py-1 text-[0.6875rem] leading-snug whitespace-pre-line text-white shadow-lg"
         >
             {tip.text}
         </div>,

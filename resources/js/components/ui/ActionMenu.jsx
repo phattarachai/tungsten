@@ -10,12 +10,15 @@ import { linkProps } from '../../lib/href'
 import { inBrowser } from '../../lib/browser'
 
 const MENU_HEIGHT_GUESS = 160
+const MENU_WIDTH_GUESS = 240
+const EDGE = 8
 
 function placement(rect) {
     const opensUp = rect.bottom + MENU_HEIGHT_GUESS > window.innerHeight
+    const fitsLeftward = rect.right - MENU_WIDTH_GUESS >= EDGE
 
     return {
-        right: window.innerWidth - rect.right,
+        ...(fitsLeftward ? { right: window.innerWidth - rect.right } : { left: Math.max(EDGE, rect.left) }),
         ...(opensUp ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
     }
 }
@@ -58,7 +61,7 @@ function MenuPanel({ items, position, panel, close }) {
             ref={panel}
             role="menu"
             style={{ position: 'fixed', ...position }}
-            className={cn('z-50 min-w-40 rounded border border-zinc-200 bg-white py-1 text-left shadow-lg', popoverMotion(position))}
+            className={cn('z-50 max-w-[calc(100vw-1rem)] min-w-40 rounded border border-zinc-200 bg-white py-1 text-left shadow-lg', popoverMotion(position))}
         >
             {items.map((item) => {
                 if (item.heading) {
