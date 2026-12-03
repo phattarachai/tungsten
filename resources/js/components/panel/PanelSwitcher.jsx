@@ -44,8 +44,8 @@ function ReplacementButton({ entry }) {
 
 function PanelRow({ entry, replacements }) {
     return (
-        <div className={cn('flex items-stretch rounded hover:bg-zinc-50', entry.current && 'bg-brand-50 hover:bg-brand-50')}>
-            <a href={urlOf(entry.url)} {...(entry.external ? { target: '_blank', rel: 'noopener' } : {})} className="flex min-w-0 flex-1 items-start gap-2.5 px-2 py-1.5">
+        <div className={cn('flex items-stretch rounded-md hover:bg-zinc-50', entry.current && 'bg-brand-50 hover:bg-brand-50')}>
+            <a href={urlOf(entry.url)} {...(entry.external ? { target: '_blank', rel: 'noopener' } : {})} className="flex min-w-0 flex-1 items-start gap-2.5 px-2.5 py-2">
                 <PanelChip entry={entry} className="mt-0.5" />
                 <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1 text-[0.8125rem] font-medium text-zinc-900">
@@ -53,7 +53,7 @@ function PanelRow({ entry, replacements }) {
                         {entry.current && <Check className="size-3.5 text-brand-600" />}
                         {entry.external && <ArrowUpRight className="size-3 shrink-0 text-zinc-400" aria-hidden />}
                     </span>
-                    <span className="block truncate text-[0.6875rem] text-zinc-500">{entry.description}</span>
+                    <span className="line-clamp-2 text-[0.6875rem] leading-snug text-zinc-500">{entry.description}</span>
                 </span>
             </a>
             {replacements.map((replacement) => (
@@ -63,7 +63,7 @@ function PanelRow({ entry, replacements }) {
     )
 }
 
-const COLUMN_WIDTHS = ['w-72', 'w-72', 'w-72 sm:w-[36rem]', 'w-72 sm:w-[36rem] lg:w-[54rem]']
+const COLUMN_WIDTHS = ['w-72', 'w-72', 'w-72 sm:w-[30rem]', 'w-72 sm:w-[30rem] lg:w-[44rem]']
 
 function rowsOf(entries, panels) {
     return entries.map((entry) => <PanelRow key={entry.id} entry={entry} replacements={panels.filter((replacement) => replacement.replaces === entry.id)} />)
@@ -107,10 +107,10 @@ function SectionColumns({ sections, panels }) {
 
     return (
         <>
-            <div className={cn('grid grid-cols-1 gap-1', sections.length > 1 && 'sm:grid-cols-2', sections.length > 2 && 'lg:grid-cols-3')}>
+            <div className={cn('grid grid-cols-1 gap-x-2 gap-y-1', sections.length > 1 && 'sm:grid-cols-2', sections.length > 2 && 'lg:grid-cols-3')}>
                 {sections.map((section) => (
                     <section key={section.label} className="min-w-0">
-                        <h3 className="px-2 pt-1.5 pb-1 text-[0.6875rem] font-semibold tracking-wide text-zinc-400">{section.label}</h3>
+                        <h3 className="px-2.5 pt-1 pb-1.5 text-[0.6875rem] font-semibold tracking-wide text-zinc-400">{section.label}</h3>
                         {rowsOf(section.entries, panels)}
                     </section>
                 ))}
@@ -172,7 +172,7 @@ export function PanelSwitcher({ compact = false }) {
             </summary>
             <div
                 className={cn(
-                    'absolute left-0 z-50 mt-1 max-h-[calc(100vh-5rem)] max-w-[calc(100vw-1.5rem)] overflow-y-auto group-open:animate-panel-drop rounded-md border border-zinc-200 bg-white p-1 shadow-lg',
+                    'absolute left-0 z-50 mt-1 max-h-[calc(100vh-5rem)] max-w-[calc(100vw-1.5rem)] overflow-y-auto group-open:animate-panel-drop rounded-lg border border-zinc-200 bg-white p-2 shadow-lg',
                     COLUMN_WIDTHS[Math.min(sections.length, 3)],
                 )}
             >
