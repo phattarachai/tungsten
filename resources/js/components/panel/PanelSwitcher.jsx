@@ -63,6 +63,63 @@ function PanelRow({ entry, replacements }) {
     )
 }
 
+const COLUMN_WIDTHS = ['w-72', 'w-72', 'w-72 sm:w-[36rem]', 'w-72 sm:w-[36rem] lg:w-[54rem]']
+
+function rowsOf(entries, panels) {
+    return entries.map((entry) => <PanelRow key={entry.id} entry={entry} replacements={panels.filter((replacement) => replacement.replaces === entry.id)} />)
+}
+
+/**
+ * The rows that have a `section`, grouped by it in first-seen order; a chip row (`replaces`) never opens a section.
+ */
+function sectionsOf(panels) {
+    const sections = []
+
+    for (const entry of panels.filter((row) => !row.replaces && row.section)) {
+        const section = sections.find((candidate) => candidate.label === entry.section)
+
+        section ? section.entries.push(entry) : sections.push({ label: entry.section, entries: [entry] })
+    }
+
+    return sections
+}
+
+/**
+ * No sections: one list, with a divider after each row marked `divider_after`.
+ */
+function PanelList({ panels }) {
+    return panels
+        .filter((entry) => !entry.replaces)
+        .map((entry) => (
+            <div key={entry.id}>
+                <PanelRow entry={entry} replacements={panels.filter((replacement) => replacement.replaces === entry.id)} />
+                {entry.divider_after && <div className="my-1 border-t border-zinc-100" />}
+            </div>
+        ))
+}
+
+/**
+ * One titled column per section, up to three side by side; they stack on a narrow screen. Rows without a section
+ * follow under the columns.
+ */
+function SectionColumns({ sections, panels }) {
+    const loose = panels.filter((entry) => !entry.replaces && !entry.section)
+
+    return (
+        <>
+            <div className={cn('grid grid-cols-1 gap-1', sections.length > 1 && 'sm:grid-cols-2', sections.length > 2 && 'lg:grid-cols-3')}>
+                {sections.map((section) => (
+                    <section key={section.label} className="min-w-0">
+                        <h3 className="px-2 pt-1.5 pb-1 text-[0.6875rem] font-semibold tracking-wide text-zinc-400">{section.label}</h3>
+                        {rowsOf(section.entries, panels)}
+                    </section>
+                ))}
+            </div>
+            {loose.length > 0 && <div className="mt-1 border-t border-zinc-100 pt-1">{rowsOf(loose, panels)}</div>}
+        </>
+    )
+}
+
 /**
  * App-wide links under the panel rows (`PanelRegistry::link()`), two to a row; they always open a new tab.
  */
@@ -89,6 +146,8 @@ export function PanelSwitcher({ compact = false }) {
     const brand = panel?.brand
     const env = panel?.env ?? null
 
+    const sections = sectionsOf(panels)
+
     useCloseOnOutside(details)
 
     if (!current) {
@@ -111,15 +170,13 @@ export function PanelSwitcher({ compact = false }) {
                 {compact && env && <Badge tone={env.tone}>{env.label}</Badge>}
                 <ChevronsUpDown className={cn('ml-auto size-3.5 shrink-0', compact ? 'hidden text-zinc-400 md:block' : 'text-rail-muted')} />
             </summary>
-            <div className="absolute left-0 z-50 mt-1 w-72 max-w-[calc(100vw-1.5rem)] group-open:animate-panel-drop rounded-md border border-zinc-200 bg-white p-1 shadow-lg">
-                {panels
-                    .filter((entry) => !entry.replaces)
-                    .map((entry) => (
-                        <div key={entry.id}>
-                            <PanelRow entry={entry} replacements={panels.filter((replacement) => replacement.replaces === entry.id)} />
-                            {entry.divider_after && <div className="my-1 border-t border-zinc-100" />}
-                        </div>
-                    ))}
+            <div
+                className={cn(
+                    'absolute left-0 z-50 mt-1 max-h-[calc(100vh-5rem)] max-w-[calc(100vw-1.5rem)] overflow-y-auto group-open:animate-panel-drop rounded-md border border-zinc-200 bg-white p-1 shadow-lg',
+                    COLUMN_WIDTHS[Math.min(sections.length, 3)],
+                )}
+            >
+                {sections.length > 0 ? <SectionColumns sections={sections} panels={panels} /> : <PanelList panels={panels} />}
                 {links.length > 0 && <FooterLinks links={links} />}
             </div>
         </details>

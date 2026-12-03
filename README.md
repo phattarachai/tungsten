@@ -214,6 +214,10 @@ app(PanelRegistry::class)->entry(id: 'filament', label: 'ระบบเดิ�
 
 An entry with `business: false` lists after the tool panels; every row is a plain link that opens in the same tab,
 unless the entry is `external: true` (another app's console): that row opens a new tab and shows ↗.
+**Sections** turn the menu into titled columns once it holds more than a handful of rows: give panels
+`->section('งานขาย')` and entries `section: 'Monitoring / Dev'`, and the switcher draws one column per section in
+first-seen order, up to three side by side (they stack on a phone), with rows that have no section under the columns.
+Without any section the menu stays one list with its divider. Each row is shared with its `section` (or null).
 **Footer links** are app-wide shortcuts at the foot of every panel's switcher menu (the store front, a BI tool):
 two to a row, each with a 16px image or icon and ↗, always opening a new tab, filtered by `ability` like entries.
 `entry()` and `link()` chain; register them in a provider's `boot()`:

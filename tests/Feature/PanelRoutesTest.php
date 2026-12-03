@@ -262,7 +262,25 @@ it('lists the switcher: business entries and panels, a divider, then tool panels
             ->where('panels.1.id', 'admin')
             ->where('panels.1.current', true)
             ->where('panels.1.divider_after', true)
+            ->where('panels.1.section', null)
             ->where('panels.2.id', 'tools'));
+});
+
+it('passes each switcher row\'s section through, from the panel or the entry', function (): void {
+    app(PanelRegistry::class)->find('admin')->section('ร้านค้า');
+    app(PanelRegistry::class)->entry(id: 'console', label: 'Console', url: 'https://console.example.com', business: false, section: 'เครื่องมือ');
+
+    $this->actingAs($this->admin(1))
+        ->get('/admin/orders')
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->where('panels.0.id', 'filament')
+            ->where('panels.0.section', null)
+            ->where('panels.1.id', 'admin')
+            ->where('panels.1.section', 'ร้านค้า')
+            ->where('panels.2.id', 'tools')
+            ->where('panels.2.section', null)
+            ->where('panels.3.id', 'console')
+            ->where('panels.3.section', 'เครื่องมือ'));
 });
 
 it('gives a panel\'s switcher row its brand logo, and an entry none', function (): void {

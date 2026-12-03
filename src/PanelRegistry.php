@@ -20,7 +20,7 @@ class PanelRegistry
     private array $panels = [];
 
     /**
-     * @var list<array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, business: bool, ability: ?string, external: bool}>
+     * @var list<array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, business: bool, ability: ?string, external: bool, section: ?string}>
      */
     private array $entries = [];
 
@@ -38,11 +38,11 @@ class PanelRegistry
 
     /**
      * A switcher row for something that isn't a Tungsten panel, e.g. the Filament admin a panel `replaces()`.
-     * `external` opens it in a new tab and marks the row with ↗ (another app's console).
+     * `external` opens it in a new tab and marks the row with ↗ (another app's console); `section` is its switcher column.
      */
-    public function entry(string $id, string $label, string $url, string $description = '', string $short = '', ?string $icon = null, string $color = '#52525b', bool $business = true, ?string $ability = null, bool $external = false): self
+    public function entry(string $id, string $label, string $url, string $description = '', string $short = '', ?string $icon = null, string $color = '#52525b', bool $business = true, ?string $ability = null, bool $external = false, ?string $section = null): self
     {
-        $this->entries[] = compact('id', 'label', 'description', 'url', 'short', 'icon', 'color', 'business', 'ability', 'external');
+        $this->entries[] = compact('id', 'label', 'description', 'url', 'short', 'icon', 'color', 'business', 'ability', 'external', 'section');
 
         return $this;
     }
@@ -98,9 +98,10 @@ class PanelRegistry
     /**
      * The panel menu: business panels and entries first, then (after a divider) tool panels, each only if the user
      * passes its ability. A panel's row chip shows its `brand(logo:)` mark when it has one, else its icon or `short`.
-     * `external` rows open in a new tab.
+     * `external` rows open in a new tab. A row's `section` (`Panel::section()`, `entry(section:)`) names its column:
+     * when any row has one, the switcher draws a titled column per section in first-seen order instead of the divider.
      *
-     * @return list<array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string, external: bool}>
+     * @return list<array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string, external: bool, section: ?string}>
      */
     public function switcherFor(?Authenticatable $user, ?string $currentId): array
     {
@@ -144,7 +145,7 @@ class PanelRegistry
     }
 
     /**
-     * @return array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string, external: bool}
+     * @return array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string, external: bool, section: ?string}
      */
     private function panelRow(Panel $panel, ?string $currentId): array
     {
@@ -158,12 +159,13 @@ class PanelRegistry
             'color' => $panel->getColor(),
             'logo' => $panel->getBrand()['logo'] ?? null,
             'replaces' => $panel->getReplaces(),
+            'section' => $panel->getSection(),
         ], $currentId);
     }
 
     /**
-     * @param  array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo?: ?string, replaces?: ?string, external?: bool}  $entry
-     * @return array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string, external: bool}
+     * @param  array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo?: ?string, replaces?: ?string, external?: bool, section?: ?string}  $entry
+     * @return array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string, external: bool, section: ?string}
      */
     private function row(array $entry, ?string $currentId): array
     {
@@ -180,6 +182,7 @@ class PanelRegistry
             'divider_after' => false,
             'replaces' => $entry['replaces'] ?? null,
             'external' => $entry['external'] ?? false,
+            'section' => $entry['section'] ?? null,
         ];
     }
 
