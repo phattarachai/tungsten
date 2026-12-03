@@ -10,7 +10,9 @@ import { PageWidthContext } from '@tungsten/lib/pageWidth'
 import { AvatarField } from '@tungsten/pages/auth/Profile'
 import { sameUrl } from '@tungsten/lib/launchpadStore'
 import { useCollapsedGroups } from '@tungsten/lib/useCollapsedGroups'
-import { RichText } from '@tungsten/rich-text'
+import { RichText, RichTextButton } from '@tungsten/rich-text'
+import { FormActions, GroupedNav, NavSwitcher } from '@tungsten'
+import { Extension } from '@tiptap/react'
 
 function mount(element) {
     const host = document.createElement('div')
@@ -1119,6 +1121,103 @@ Object.assign(checks, {
         assert.match(document.documentElement.style.getPropertyValue('--flash-toast'), /^calc\(/)
         box.unmount()
         assert.equal(document.documentElement.style.getPropertyValue('--flash-toast'), '')
+    },
+})
+
+Object.assign(checks, {
+    'FlashToast takes `status` as another name for `tone`': () => {
+        const box = mount(<FlashToastFor flash={{ message: { message: 'ลบไม่ได้', status: 'error' }, id: 's' }} />)
+        assert.ok(document.querySelector('[role="status"] svg.text-red-400'), 'an error toast')
+        box.unmount()
+    },
+
+    'FormActions: the main button submits the form unless onSubmit is given; cancel shows with onCancel': () => {
+        let submitted = 0
+        let cancelled = 0
+        const host = document.createElement('div')
+        document.body.append(host)
+        const root = createRoot(host)
+        act(() =>
+            root.render(
+                <form onSubmit={(event) => { event.preventDefault(); submitted++ }}>
+                    <FormActions onCancel={() => cancelled++} submitLabel="บันทึกตะกร้า" />
+                </form>,
+            ),
+        )
+        const [cancel, save] = host.querySelectorAll('button')
+        assert.equal(cancel.textContent, 'ยกเลิก')
+        assert.equal(save.textContent, 'บันทึกตะกร้า')
+        assert.equal(save.type, 'submit')
+        act(() => save.click())
+        act(() => cancel.click())
+        assert.deepEqual([submitted, cancelled], [1, 1])
+
+        let clicked = 0
+        act(() => root.render(<FormActions onSubmit={() => clicked++} processing />))
+        assert.equal(host.querySelectorAll('button').length, 1, 'no cancel without onCancel')
+        assert.equal(host.querySelector('button').type, 'button')
+        assert.equal(host.querySelector('button').disabled, true, 'processing disables it')
+        act(() => root.unmount())
+    },
+
+    'NavSwitcher names the current item and opens the whole list; GroupedNav shows it below lg': () => {
+        const items = [
+            { key: 'a', label: 'ภาพรวม', href: '/a', group: { key: 'g', label: 'ตะกร้า' } },
+            { key: 'b', label: 'SPF', href: '/b', active: true, group: { key: 'g', label: 'ตะกร้า' } },
+            { key: 'c', label: 'ประวัติ', href: '/c', group: { key: 'h', label: 'อื่น ๆ' } },
+        ]
+        const box = mount(<NavSwitcher items={items} />)
+        const button = document.querySelector('button[aria-expanded]')
+        assert.match(button.textContent, /ตะกร้า›SPF/)
+        assert.equal(document.querySelectorAll('a').length, 0, 'closed')
+        act(() => button.click())
+        assert.equal(document.querySelectorAll('a').length, 3)
+        act(() => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' })))
+        assert.equal(document.querySelectorAll('a').length, 0, 'Escape closes it')
+        box.unmount()
+
+        const nav = mount(<GroupedNav items={items} />)
+        assert.ok(document.querySelector('.lg\\:hidden button[aria-expanded]'), 'the switcher, for phones')
+        assert.equal(document.querySelectorAll('.lg\\:block a').length, 3, 'the full list, from lg')
+        nav.unmount()
+    },
+
+    'RichText takes extra extensions, toolbar buttons and its own HTML': async () => {
+        const changes = []
+        const seen = []
+        const Marker = Extension.create({ name: 'marker', onCreate: () => seen.push('created') })
+
+        function Field() {
+            const [value, setValue] = useState('<p>a</p>')
+
+            return (
+                <RichText
+                    value={value}
+                    onChange={(html) => {
+                        changes.push(html)
+                        setValue(html)
+                    }}
+                    extensions={[Marker]}
+                    toHtml={(editor) => `<div>${editor.getHTML()}</div>`}
+                    toolbar={(editor, { disabled }) => (
+                        <RichTextButton label="ล้าง" disabled={disabled} onClick={() => editor.commands.setContent('<p>b</p>', { emitUpdate: true })}>
+                            x
+                        </RichTextButton>
+                    )}
+                />
+            )
+        }
+
+        const box = mount(<Field />)
+        await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+        assert.deepEqual(seen, ['created'], 'the extension is loaded')
+
+        await act(async () => document.querySelector('button[aria-label="ล้าง"]').click())
+        assert.equal(changes.at(-1), '<div><p>b</p></div>', 'onChange gets toHtml')
+
+        await act(async () => document.querySelector('button[aria-label="HTML"]').click())
+        assert.equal(document.querySelector('button[aria-label="ล้าง"]').disabled, true, 'disabled while the source shows')
+        box.unmount()
     },
 })
 

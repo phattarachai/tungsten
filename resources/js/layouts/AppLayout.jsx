@@ -10,6 +10,7 @@ import { Sidebar } from '../components/panel/Sidebar'
 import { TooltipLayer } from '../components/panel/TooltipLayer'
 import { Topbar } from '../components/panel/Topbar'
 import { cn } from '../lib/cn'
+import { renderSlot } from '../lib/slots'
 import { PageWidthContext } from '../lib/pageWidth'
 import { usePersistentState } from '../lib/usePersistentState'
 
@@ -93,12 +94,15 @@ function Main({ sheet, gutter, top, flush, width, align, className, children }) 
  * - `sidebar={false}` / `topbar={false}` leave that part out;
  * - `className` / `mainClassName` restyle the frame.
  *
+ * The app fills the shell's slots (a banner above the topbar, the topbar's end, its own search, a widget after the
+ * toasts) once, through `createTungstenApp({ slots })`; see `lib/slots.js`.
+ *
  * `Panel::layout([...])` and a route's `->layout([...])` (merged into the `layout` prop, the route winning) supply
  * defaults for these; JSX props win.
  * A page that wants none of it simply doesn't use AppLayout — the kit components work on their own.
  */
 export function AppLayout({ children, toolbar, ...options }) {
-    const { layout: routeLayout } = usePage().props
+    const { layout: routeLayout, panel } = usePage().props
     const { flush = false, sheet = false, width = 'full', align = 'start', sidebar = true, topbar = true, className, mainClassName } = { ...(routeLayout ?? {}), ...options }
     const [closed, setClosed] = usePersistentState('panel-sidebar-closed', false)
     const [mobileOpen, setMobileOpen] = useState(false)
@@ -122,6 +126,7 @@ export function AppLayout({ children, toolbar, ...options }) {
                 <div className={cn('panel-shell min-h-screen bg-zinc-100 text-xs text-zinc-800', className)}>
                     {sidebar && <Sidebar closed={closed} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />}
                     <div className={cn('transition-all', railOpen && 'md:ml-50', sheet && 'flex min-h-screen flex-col')}>
+                        {renderSlot('banner', panel)}
                         {topbar && <Topbar sidebarClosed={!railOpen} onToggleSidebar={sidebar ? toggle : undefined} toolbar={toolbar} />}
                         <div className={cn('flex', sheet ? 'flex-1 items-stretch' : 'items-start')}>
                             <Main sheet={sheet} gutter={!railOpen} top={!topbar} flush={flush} width={width} align={align} className={mainClassName}>
@@ -135,6 +140,7 @@ export function AppLayout({ children, toolbar, ...options }) {
                     </div>
                     <FlashToast />
                     <TooltipLayer />
+                    {renderSlot('shellEnd', panel)}
                 </div>
             </LightboxProvider>
         </HelpPanelContext>

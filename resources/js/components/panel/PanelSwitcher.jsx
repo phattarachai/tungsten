@@ -45,12 +45,13 @@ function ReplacementButton({ entry }) {
 function PanelRow({ entry, replacements }) {
     return (
         <div className={cn('flex items-stretch rounded hover:bg-zinc-50', entry.current && 'bg-brand-50 hover:bg-brand-50')}>
-            <a href={urlOf(entry.url)} className="flex min-w-0 flex-1 items-start gap-2.5 px-2 py-1.5">
+            <a href={urlOf(entry.url)} {...(entry.external ? { target: '_blank', rel: 'noopener' } : {})} className="flex min-w-0 flex-1 items-start gap-2.5 px-2 py-1.5">
                 <PanelChip entry={entry} className="mt-0.5" />
                 <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1 text-[0.8125rem] font-medium text-zinc-900">
                         <span className="truncate">{entry.label}</span>
                         {entry.current && <Check className="size-3.5 text-brand-600" />}
+                        {entry.external && <ArrowUpRight className="size-3 shrink-0 text-zinc-400" aria-hidden />}
                     </span>
                     <span className="block truncate text-[0.6875rem] text-zinc-500">{entry.description}</span>
                 </span>
@@ -103,14 +104,14 @@ export function PanelSwitcher({ compact = false }) {
                 )}
             >
                 <PanelChip entry={brand ? { ...current, icon: brand.icon, logo: brand.logo } : current} className={compact ? 'size-5 text-[0.5625rem]' : undefined} />
-                <BrandLabel label={brand?.label ?? current.label} env={compact ? null : env} />
+                <BrandLabel label={brand?.label ?? current.label} env={compact ? null : env} className={compact ? 'hidden md:inline' : undefined} />
                 {brand?.tag && (
-                    <span className={cn('shrink-0 rounded px-1 text-[0.625rem] leading-4 font-semibold', compact ? 'bg-zinc-100 text-zinc-500' : 'bg-rail-active text-rail-muted')}>{brand.tag}</span>
+                    <span className={cn('shrink-0 rounded px-1 text-[0.625rem] leading-4 font-semibold', compact ? 'hidden bg-zinc-100 text-zinc-500 md:inline' : 'bg-rail-active text-rail-muted')}>{brand.tag}</span>
                 )}
                 {compact && env && <Badge tone={env.tone}>{env.label}</Badge>}
-                <ChevronsUpDown className={cn('ml-auto size-3.5 shrink-0', compact ? 'text-zinc-400' : 'text-rail-muted')} />
+                <ChevronsUpDown className={cn('ml-auto size-3.5 shrink-0', compact ? 'hidden text-zinc-400 md:block' : 'text-rail-muted')} />
             </summary>
-            <div className="absolute left-0 z-50 mt-1 w-72 group-open:animate-panel-drop rounded-md border border-zinc-200 bg-white p-1 shadow-lg">
+            <div className="absolute left-0 z-50 mt-1 w-72 max-w-[calc(100vw-1.5rem)] group-open:animate-panel-drop rounded-md border border-zinc-200 bg-white p-1 shadow-lg">
                 {panels
                     .filter((entry) => !entry.replaces)
                     .map((entry) => (

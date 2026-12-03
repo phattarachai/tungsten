@@ -122,6 +122,11 @@ class Panel
 
     private ?Closure $routes = null;
 
+    /**
+     * @var list<Closure(Request): array<string, mixed>>
+     */
+    private array $shared = [];
+
     private string|Closure|false|null $logoutUrl = null;
 
     /**
@@ -480,6 +485,36 @@ class Panel
         $this->links = [...$this->links, ...array_map(self::link(...), $links)];
 
         return $this;
+    }
+
+    /**
+     * Extra props every page of this panel gets, beside the ones Tungsten shares (an announcement banner, the
+     * record the page shows, a widget's config). The closure runs on each panel request, after the panel's middleware;
+     * wrap a value that costs a query in a closure (or `Inertia::optional()`), so it is only resolved when a response
+     * or partial reload asks for it. Calls add up, a later key winning; a key the kernel shares itself (`auth`,
+     * `panel`, `nav`, `flash` …) is refused.
+     *
+     *     ->share(fn (Request $request): array => [
+     *         'banners' => fn (): array => Banner::live()->get()->toArray(),
+     *     ])
+     *
+     * @param  Closure(Request): array<string, mixed>  $props
+     */
+    public function share(Closure $props): self
+    {
+        $this->shared[] = $props;
+
+        return $this;
+    }
+
+    /**
+     * The panel's `share()` props for `$request`, in call order.
+     *
+     * @return array<string, mixed>
+     */
+    public function sharedProps(Request $request): array
+    {
+        return array_merge([], ...array_map(fn (Closure $props): array => $props($request), $this->shared));
     }
 
     /**

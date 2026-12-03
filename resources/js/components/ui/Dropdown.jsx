@@ -9,11 +9,22 @@ function placement(anchor, panel, preferred) {
     const viewport = document.documentElement.clientWidth
     const bounds = anchor.closest('main')?.getBoundingClientRect() ?? { left: 0, right: viewport }
     const rect = anchor.getBoundingClientRect()
-    const room = { left: Math.min(viewport, bounds.right) - rect.left - EDGE, right: rect.right - Math.max(0, bounds.left) - EDGE }
+    const start = Math.max(0, bounds.left) + EDGE
+    const end = Math.min(viewport, bounds.right) - EDGE
+    const room = { left: end - rect.left, right: rect.right - start }
     const other = preferred === 'right' ? 'left' : 'right'
     const side = panel.offsetWidth <= room[preferred] || room[preferred] >= room[other] ? preferred : other
+    const shift = Math.max(0, Math.min(panel.offsetWidth, end - start) - room[side])
 
-    return { side, maxWidth: room[side] }
+    return { side, maxWidth: room[side] + shift, shift }
+}
+
+function panelStyle(place) {
+    if (!place) {
+        return undefined
+    }
+
+    return place.shift > 0 ? { maxWidth: place.maxWidth, [place.side]: -place.shift } : { maxWidth: place.maxWidth }
 }
 
 export function Dropdown({ label, icon: Icon, title, active = false, align = 'left', width = 'w-60', children }) {
@@ -83,9 +94,9 @@ export function Dropdown({ label, icon: Icon, title, active = false, align = 'le
             {open && (
                 <div
                     ref={panel}
-                    style={place ? { maxWidth: place.maxWidth } : undefined}
+                    style={panelStyle(place)}
                     className={cn(
-                        'absolute top-full z-40 mt-1 animate-panel-drop rounded border border-zinc-200 bg-white py-1 shadow-lg',
+                        'absolute top-full z-40 mt-1 max-w-[calc(100vw-1.5rem)] animate-panel-drop rounded border border-zinc-200 bg-white py-1 shadow-lg',
                         width,
                         (place?.side ?? align) === 'right' ? 'right-0' : 'left-0',
                     )}

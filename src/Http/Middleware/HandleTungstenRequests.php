@@ -10,6 +10,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Inertia\Middleware;
+use LogicException;
 use Override;
 use Phattarachai\Tungsten\Panel;
 use Phattarachai\Tungsten\PanelRegistry;
@@ -56,7 +57,7 @@ class HandleTungstenRequests extends Middleware
 
         abort_unless($panel instanceof Panel, 404);
 
-        return [
+        $shared = [
             ...parent::share($request),
             'auth' => fn (): array => $this->auth($request, $panel),
             'panel' => fn (): array => $this->panel($panel, $route),
@@ -67,6 +68,24 @@ class HandleTungstenRequests extends Middleware
             'layout' => fn (): ?array => $this->layout($panel, $route),
             'flash' => fn (): array => $this->flash($request),
         ];
+
+        return [...$shared, ...$this->extra($panel, $request, $shared)];
+    }
+
+    /**
+     * The panel's `share()` props; one named like a kernel prop is refused rather than allowed to replace it.
+     *
+     * @param  array<string, mixed>  $shared
+     * @return array<string, mixed>
+     */
+    private function extra(Panel $panel, Request $request, array $shared): array
+    {
+        $extra = $panel->sharedProps($request);
+        $clashes = array_keys(array_intersect_key($extra, $shared));
+
+        throw_if($clashes !== [], LogicException::class, sprintf('Tungsten: panel [%s] shares the prop(s) [%s], which the kernel shares itself. Rename them.', $panel->getId(), implode(', ', $clashes)));
+
+        return $extra;
     }
 
     /**

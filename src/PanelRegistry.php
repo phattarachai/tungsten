@@ -20,7 +20,7 @@ class PanelRegistry
     private array $panels = [];
 
     /**
-     * @var list<array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, business: bool, ability: ?string}>
+     * @var list<array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, business: bool, ability: ?string, external: bool}>
      */
     private array $entries = [];
 
@@ -38,10 +38,11 @@ class PanelRegistry
 
     /**
      * A switcher row for something that isn't a Tungsten panel, e.g. the Filament admin a panel `replaces()`.
+     * `external` opens it in a new tab and marks the row with ↗ (another app's console).
      */
-    public function entry(string $id, string $label, string $url, string $description = '', string $short = '', ?string $icon = null, string $color = '#52525b', bool $business = true, ?string $ability = null): self
+    public function entry(string $id, string $label, string $url, string $description = '', string $short = '', ?string $icon = null, string $color = '#52525b', bool $business = true, ?string $ability = null, bool $external = false): self
     {
-        $this->entries[] = compact('id', 'label', 'description', 'url', 'short', 'icon', 'color', 'business', 'ability');
+        $this->entries[] = compact('id', 'label', 'description', 'url', 'short', 'icon', 'color', 'business', 'ability', 'external');
 
         return $this;
     }
@@ -97,8 +98,9 @@ class PanelRegistry
     /**
      * The panel menu: business panels and entries first, then (after a divider) tool panels, each only if the user
      * passes its ability. A panel's row chip shows its `brand(logo:)` mark when it has one, else its icon or `short`.
+     * `external` rows open in a new tab.
      *
-     * @return list<array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string}>
+     * @return list<array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string, external: bool}>
      */
     public function switcherFor(?Authenticatable $user, ?string $currentId): array
     {
@@ -142,7 +144,7 @@ class PanelRegistry
     }
 
     /**
-     * @return array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string}
+     * @return array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string, external: bool}
      */
     private function panelRow(Panel $panel, ?string $currentId): array
     {
@@ -160,8 +162,8 @@ class PanelRegistry
     }
 
     /**
-     * @param  array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo?: ?string, replaces?: ?string}  $entry
-     * @return array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string}
+     * @param  array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo?: ?string, replaces?: ?string, external?: bool}  $entry
+     * @return array{id: string, label: string, description: string, url: string, short: string, icon: ?string, color: string, logo: ?string, current: bool, divider_after: bool, replaces: ?string, external: bool}
      */
     private function row(array $entry, ?string $currentId): array
     {
@@ -177,6 +179,7 @@ class PanelRegistry
             'current' => $entry['id'] === $currentId,
             'divider_after' => false,
             'replaces' => $entry['replaces'] ?? null,
+            'external' => $entry['external'] ?? false,
         ];
     }
 

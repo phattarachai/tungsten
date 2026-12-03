@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react'
 import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { cn } from '../../lib/cn'
 import { usePageWidth } from '../../lib/pageWidth'
@@ -16,7 +16,61 @@ const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' }
 
 const VALIGN = { top: 'align-top', middle: 'align-middle', bottom: 'align-bottom' }
 
-const STICKY = 'sticky left-0'
+// A pinned cell paints white under the row's own tint, so scrolled cells never show through.
+const PIN_CELL = {
+    always: 'sticky left-(--pin) z-[1] bg-inherit bg-linear-to-r from-white to-white before:absolute before:inset-0 before:-z-10 before:bg-inherit',
+    narrow: 'max-md:sticky max-md:left-(--pin) max-md:z-[1] max-md:bg-inherit max-md:bg-linear-to-r max-md:from-white max-md:to-white max-md:before:absolute max-md:before:inset-0 max-md:before:-z-10 max-md:before:bg-inherit',
+}
+
+const PIN_SOLID = { always: 'sticky left-(--pin) z-[1]', narrow: 'max-md:sticky max-md:left-(--pin) max-md:z-[1]' }
+
+const PIN_HEAD = { always: 'left-(--pin) z-[2]', narrow: 'max-md:left-(--pin) max-md:z-[2]' }
+
+const PIN_RULE =
+    'max-md:group-data-scrolled/table:after:absolute max-md:group-data-scrolled/table:after:inset-y-0 max-md:group-data-scrolled/table:after:right-0 max-md:group-data-scrolled/table:after:w-px max-md:group-data-scrolled/table:after:bg-zinc-200'
+
+const PIN_EDGE = cn('max-md:max-w-[45vw] max-md:truncate', PIN_RULE)
+
+const CONTROL_COLUMNS = ['__select', '__actions', '__reorder']
+
+function keyColumnIndex(columns) {
+    const primary = columns.findIndex((column) => column.primary)
+
+    return primary >= 0 ? primary : columns.findIndex((column) => !CONTROL_COLUMNS.includes(column.key))
+}
+
+function pinColumns(columns) {
+    const keyIndex = keyColumnIndex(columns)
+
+    return columns.map((column, index) => {
+        const narrow = index === keyIndex || (['__select', '__reorder'].includes(column.key) && index < keyIndex)
+
+        return { ...column, pin: column.sticky ? 'always' : narrow ? 'narrow' : null, pinIndex: index, pinEdge: index === keyIndex && !column.sticky }
+    })
+}
+
+function pinStyle(column) {
+    return column.pin ? { '--pin': `var(--dt-pin-${column.pinIndex}, 0px)` } : undefined
+}
+
+function measurePins(table, columns) {
+    const cells = table?.tHead?.rows[0]?.cells
+
+    if (!cells) {
+        return
+    }
+
+    let offset = 0
+
+    columns.forEach((column, index) => {
+        if (!column.pin) {
+            return
+        }
+
+        table.style.setProperty(`--dt-pin-${index}`, `${offset}px`)
+        offset += cells[index]?.getBoundingClientRect().width ?? 0
+    })
+}
 
 function keyOf(row, rowKey, index) {
     if (typeof rowKey === 'function') {
@@ -52,8 +106,10 @@ function Cell({ column, row, href, action, valign, plainLinks }) {
                 column.truncate ? 'max-w-96 truncate' : 'whitespace-nowrap',
                 column.className,
                 column.primary && 'font-medium text-brand tabular-nums',
-                column.sticky && cn(STICKY, 'z-[1] bg-white group-hover/row:bg-zinc-50'),
+                column.pin && PIN_CELL[column.pin],
+                column.pinEdge && PIN_EDGE,
             )}
+            style={pinStyle(column)}
             title={title}
         >
             {href && plainLinks ? (
@@ -89,8 +145,7 @@ function SubRow({ line, row, columns, last, sortableProps }) {
 function Row({ row, columns, rowHref, rowActions, rowClassName, valign, plainLinks, sortableProps, subRows }) {
     const href = rowHref?.(row)
     const action = href ? null : firstAction(rowActions?.(row))
-    const primaryIndex = columns.findIndex((column) => column.primary)
-    const linkIndex = primaryIndex >= 0 ? primaryIndex : columns.findIndex((column) => !['__select', '__actions', '__reorder'].includes(column.key))
+    const linkIndex = keyColumnIndex(columns)
     const lines = subRows?.(row) ?? []
 
     return (
@@ -132,7 +187,7 @@ function GroupRow({ group, columns }) {
     return (
         <tr>
             {columns.map((column, index) => (
-                <td key={column.key} className={cn(className, ALIGN[column.align ?? 'left'])}>
+                <td key={column.key} className={cn(className, ALIGN[column.align ?? 'left'], column.pin && PIN_SOLID[column.pin])} style={pinStyle(column)}>
                     {index === 0 ? label : group.summary[column.key]}
                 </td>
             ))}
@@ -151,15 +206,20 @@ function HeaderCell({ column, sort, onSort }) {
     const className = cn(
         'sticky top-0 border-b border-zinc-200 bg-white px-2 py-1 text-[0.625rem] font-medium whitespace-nowrap text-zinc-500',
         ALIGN[column.align ?? 'left'],
-        column.sticky && cn(STICKY, 'z-[2]'),
+        column.pin && PIN_HEAD[column.pin],
+        column.pinEdge && PIN_RULE,
     )
 
     if (!column.sortable) {
-        return <th className={className}>{column.label}</th>
+        return (
+            <th className={className} style={pinStyle(column)}>
+                {column.label}
+            </th>
+        )
     }
 
     return (
-        <th className={className} aria-sort={{ asc: 'ascending', desc: 'descending' }[dir] ?? 'none'}>
+        <th className={className} style={pinStyle(column)} aria-sort={{ asc: 'ascending', desc: 'descending' }[dir] ?? 'none'}>
             <button
                 type="button"
                 onClick={() => onSort(column)}
@@ -282,7 +342,7 @@ export function DataTable({
     })
     const actionColumns = withActions(fitted ? withoutSpacer(baseColumns) : baseColumns, rowActions, rowActionsTitle, actionsPosition)
     const pickedColumns = selectable ? withSelect(actionColumns, selectColumn(allRows, keyFor, selection, onSelectionChange), actionsPosition) : actionColumns
-    const columns = reorderable ? withReorder(pickedColumns, sortable) : pickedColumns
+    const columns = pinColumns(reorderable ? withReorder(pickedColumns, sortable) : pickedColumns)
     const rowClassName = selectable ? (row) => cn(selection.includes(keyFor(row)) && 'bg-zinc-100', baseRowClassName?.(row)) : baseRowClassName
     const [localSort, setLocalSort] = useState(defaultSort)
     const controlled = onSort !== undefined
@@ -291,6 +351,16 @@ export function DataTable({
     const ordered = (list) => (sortColumn ? sortRows(list, sortColumn, activeSort.dir) : list)
     const rowProps = { columns, rowKey, rowHref, rowActions, rowClassName, valign, plainLinks, subRows }
     const isEmpty = groups ? groups.every((group) => group.rows.length === 0) : rows.length === 0
+    const table = useRef(null)
+
+    useLayoutEffect(() => measurePins(table.current, columns))
+
+    useEffect(() => {
+        const remeasure = () => measurePins(table.current, columns)
+        window.addEventListener('resize', remeasure)
+
+        return () => window.removeEventListener('resize', remeasure)
+    })
 
     function changeSort(column) {
         const next = nextSort(activeSort, column)
@@ -305,8 +375,11 @@ export function DataTable({
     }
 
     return (
-        <div className={cn('overflow-x-auto overflow-y-hidden', fit && 'w-fit max-w-full', !flush && 'rounded border border-zinc-200 bg-white', className)}>
-            <table className={cn('border-collapse text-xs tabular-nums', !fit && 'w-full')}>
+        <div
+            className={cn('group/table overflow-x-auto overflow-y-hidden', fit && 'w-fit max-w-full', !flush && 'rounded border border-zinc-200 bg-white', className)}
+            onScroll={(event) => event.currentTarget.toggleAttribute('data-scrolled', event.currentTarget.scrollLeft > 0)}
+        >
+            <table ref={table} className={cn('border-collapse text-xs tabular-nums', !fit && 'w-full')}>
                 <thead>
                     <tr>
                         {columns.map((column) => (
@@ -318,7 +391,7 @@ export function DataTable({
                     {isEmpty && (
                         <tr>
                             <td colSpan={columns.length} className="px-2 py-6 text-center text-zinc-400">
-                                {empty}
+                                <div className="max-md:sticky max-md:left-2 max-md:w-[calc(100vw-3rem)]">{empty}</div>
                             </td>
                         </tr>
                     )}

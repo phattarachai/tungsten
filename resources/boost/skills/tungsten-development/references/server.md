@@ -39,6 +39,7 @@ Switcher rows for things that aren't panels and footer links go in a provider's 
 ```php
 app(PanelRegistry::class)
     ->entry(id: 'cms', label: 'CMS', url: 'https://example.com/admin', icon: 'newspaper', color: '#111111', business: false)
+    ->entry(id: 'console', label: 'Console', url: 'https://console.example.com', business: false, external: true) // new tab, ↗
     ->link('เว็บไซต์', 'https://example.com/', image: 'images/favicon.png')
     ->link('Metabase', 'https://metabase.example.com', icon: 'gauge', ability: 'viewReports');
 ```
@@ -183,7 +184,13 @@ status as `{ label, tone }`.
 
 `Tungsten::handleExceptions($exceptions)` in `bootstrap/app.php` renders 403/404/419/500/503 for panel paths as the
 kit's error page. Flash a toast with `session()->flash('flash', ['message' => 'บันทึกแล้ว', 'tone' => 'success'])`
-(tones `success`, `info`, `warning`, `error`).
+(tones `success`, `info`, `warning`, `error`; `status` is read as `tone`).
+
+## Extra shared props
+
+`->share(fn (Request $request): array => [...])` on a panel adds props to every page of that panel (calls add up).
+Wrap anything that queries in `fn () =>` so it resolves only when asked for. A kernel prop name (`auth`, `panel`,
+`panels`, `panel_links`, `nav`, `breadcrumbs`, `layout`, `flash`, `errors`) throws a `LogicException`.
 
 ## Tests (Pest)
 

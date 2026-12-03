@@ -17,7 +17,13 @@
     }
 
     html:has(.panel-shell) {
-        font-size: 125%;
+        font-size: 112.5%;
+    }
+
+    @media (min-width: 48rem) {
+        html:has(.panel-shell) {
+            font-size: 125%;
+        }
     }
 
     @media (prefers-reduced-motion: reduce) {

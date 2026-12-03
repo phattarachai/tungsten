@@ -104,6 +104,22 @@ createTungstenApp({
 })
 ```
 
+**Slots** (optional) put the app's own parts into the shell. Each is a component given `{ panel }` (the shared
+`panel` prop), or an object of components keyed by panel id with `'*'` for the rest; a panel with nothing registered
+looks as before:
+
+```jsx
+createTungstenApp({
+    pages: import.meta.glob('./pages/panel/**/*.jsx'),
+    slots: {
+        banner: { shop: ShopBanner },   // above the topbar, scrolls away; the topbar stays sticky
+        topbarEnd: AssistantButton,     // the topbar's right-hand group, after the page's toolbar
+        search: { shop: Launchpad },    // replaces the global search box
+        shellEnd: AssistantWidget,      // after the toasts, kept across visits
+    },
+})
+```
+
 ```css
 /* resources/css/tungsten.css */
 @import 'tailwindcss';
@@ -196,7 +212,8 @@ Filament admin you are migrating from — and `->replaces('filament')` on the ne
 app(PanelRegistry::class)->entry(id: 'filament', label: 'ระบบเดิม', url: '/', short: 'v1', color: '#7c2d12');
 ```
 
-An entry with `business: false` lists after the tool panels; every row is a plain link that opens in the same tab.
+An entry with `business: false` lists after the tool panels; every row is a plain link that opens in the same tab,
+unless the entry is `external: true` (another app's console): that row opens a new tab and shows ↗.
 **Footer links** are app-wide shortcuts at the foot of every panel's switcher menu (the store front, a BI tool):
 two to a row, each with a 16px image or icon and ↗, always opening a new tab, filtered by `ability` like entries.
 `entry()` and `link()` chain; register them in a provider's `boot()`:
@@ -629,7 +646,19 @@ A listed set class that doesn't exist is skipped and reported, never fatal. Asse
 `app(PanelRegistry::class)->missingClasses()` is empty in a test so a typo can't hide.
 
 Forms post to plain controllers + FormRequests that redirect back `with('flash', 'บันทึกแล้ว')` (or
-`['message' => …, 'tone' => 'success|info|warning|error']`); the shell shows it as a toast.
+`['message' => …, 'tone' => 'success|info|warning|error']`; `status` works as another name for `tone`); the shell shows
+it as a toast.
+
+**Extra shared props.** `->share()` on a panel adds props every page of that panel gets. Wrap a value that costs a query
+in a closure: it's resolved only when the response (or a partial reload) asks for it. A name the kernel already shares
+(`auth`, `panel`, `panels`, `panel_links`, `nav`, `breadcrumbs`, `layout`, `flash`, `errors`) throws.
+
+```php
+->share(fn (Request $request): array => [
+    'banners' => fn (): array => Banner::live()->get(['text', 'url'])->toArray(),
+    'currentCart' => fn (): ?array => CartSummary::for($request->route('cart')),
+])
+```
 
 ## `TableQuery`
 
@@ -723,7 +752,11 @@ Route::post('ui-kit/toast', UiKitToastController::class)->name('ui-kit.toast');
   Fields are full width by default; a width in `className` (`w-64`, `md:w-48`, `size-*`, `basis-*`) replaces it, while
   `max-w-*` / `min-w-*` only bound it (`Input`, `Textarea`, `Select`, `Combobox`, the date pickers).
 - **Records**: `RecordLayout`, `PageHeader`, `GroupedNav`, `NavList`, `RecordPager`, `Section`, `SectionGrid`,
-  `TabSection`, `DetailList`, `Timeline`, `Stepper`, `AuditPanel`, `LastEdited`.
+  `TabSection`, `DetailList`, `Timeline`, `Stepper`, `AuditPanel`, `LastEdited`. Below `lg`, `GroupedNav` turns into a
+  `NavSwitcher`: one button naming the current item that opens the whole list (use it alone for a nav of your own).
+  `FormActions` is a form's save bar (`onCancel`, `submitLabel`, `processing`, `start` for a left-hand note): it sticks
+  to the bottom of the screen while the form runs past it, and submits the surrounding `<form>` unless given `onSubmit`.
+  `FormField` takes `labelClassName` for the label column's width (`w-32` by default) and wraps under it when narrow.
 - **Buttons**: `Button` (`solid · outline · ghost` × `neutral · brand · amber · blue · danger`), `IconButton`,
   `ActionMenu`, `RowActions`, `ButtonBar`, `ButtonGroup`, `SyncButton`, `CopyButton`, `Badge` (colour tones and status
   tones, below).
@@ -820,6 +853,10 @@ import { RichText } from '@tungsten/rich-text'
   heading buttons; an empty editor reports `''`. Re-key it to load another record.
 - Show stored HTML read-only with `RichTextView html={…}` from `@tungsten` (no Tiptap needed). Sanitise HTML that
   isn't yours before storing it.
+- More than the kit offers (alignment, colour, video embeds) comes from your own Tiptap extensions: `extensions`
+  adds a list after the kit's, or takes `(kit) => list` to replace them; `toolbar={(editor, { disabled }) => …}` adds
+  buttons before undo / redo (`RichTextButton` from `@tungsten/rich-text` looks like the kit's own); `toHtml(editor)`
+  shapes what `onChange` gets.
 
 ### Reordering
 

@@ -2,6 +2,7 @@ import { createInertiaApp, router } from '@inertiajs/react'
 
 import { inBrowser } from './lib/browser'
 import { pageTransitionOptions } from './lib/motion'
+import { registerSlots } from './lib/slots'
 
 const KIT_PAGES = import.meta.glob('./pages/**/*.jsx')
 const KIT_PREFIX = 'tungsten::'
@@ -42,9 +43,18 @@ function envLabel(page) {
  * passes through (`setup`, `withApp`, `page` + `render` for SSR …). Inertia hydrates server-rendered HTML by itself.
  *
  *     createTungstenApp({ pages: import.meta.glob('./pages/panel/**\/*.jsx') })
+ *
+ * `slots` fills the shell's extension points (`banner`, `topbarEnd`, `search`, `shellEnd`), each a component given
+ * `{ panel }` or an object of components keyed by panel id (`'*'` for the rest); see `lib/slots.js`:
+ *
+ *     createTungstenApp({ pages, slots: { banner: { shop: ShopBanner }, topbarEnd: AssistantButton } })
  */
-export function createTungstenApp({ pages = {}, prefix = './pages/', appName = import.meta.env.VITE_APP_NAME, progress, ...options } = {}) {
+export function createTungstenApp({ pages = {}, prefix = './pages/', appName = import.meta.env.VITE_APP_NAME, progress, slots, ...options } = {}) {
     const env = envLabel(options.page)
+
+    if (slots) {
+        registerSlots(slots)
+    }
 
     if (inBrowser) {
         // A non-GET visit (a save) can change any list, so drop every prefetched page; Inertia only drops the one it lands on.
