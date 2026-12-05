@@ -44,6 +44,9 @@ app(PanelRegistry::class)
     ->link('Metabase', 'https://metabase.example.com', icon: 'gauge', ability: 'viewReports');
 ```
 
+`->section('งานขาย')` on a panel and `section: 'Monitoring / Dev'` on an entry group the switcher into one titled
+column per section, in first-seen order; rows with no section sit under the columns.
+
 ## Global search
 
 A topbar launchpad (click the box or ⌘K) over the panel's menus (its `nav`, from one letter) and the records it opts
