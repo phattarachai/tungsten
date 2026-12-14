@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react'
 import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react'
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 
 import { cn } from '../../lib/cn'
 import { usePageWidth } from '../../lib/pageWidth'
@@ -8,6 +8,7 @@ import { nextSort, sortRows } from '../../lib/sortRows'
 
 import { firstAction, KeyAction, RowActions } from './RowActions'
 import { SortHandle } from './Sortable'
+import { keyColumnIndex, pinColumns, pinStyle, useColumnPins } from '../../lib/useColumnPins'
 import { useSortable } from '../../lib/useSortable'
 import { strings } from '../../lib/strings'
 import { linkProps, methodOf, urlOf } from '../../lib/href'
@@ -30,47 +31,6 @@ const PIN_RULE =
     'max-md:group-data-scrolled/table:after:absolute max-md:group-data-scrolled/table:after:inset-y-0 max-md:group-data-scrolled/table:after:right-0 max-md:group-data-scrolled/table:after:w-px max-md:group-data-scrolled/table:after:bg-zinc-200'
 
 const PIN_EDGE = cn('max-md:max-w-[45vw] max-md:truncate', PIN_RULE)
-
-const CONTROL_COLUMNS = ['__select', '__actions', '__reorder']
-
-function keyColumnIndex(columns) {
-    const primary = columns.findIndex((column) => column.primary)
-
-    return primary >= 0 ? primary : columns.findIndex((column) => !CONTROL_COLUMNS.includes(column.key))
-}
-
-function pinColumns(columns) {
-    const keyIndex = keyColumnIndex(columns)
-
-    return columns.map((column, index) => {
-        const narrow = index === keyIndex || (['__select', '__reorder'].includes(column.key) && index < keyIndex)
-
-        return { ...column, pin: column.sticky ? 'always' : narrow ? 'narrow' : null, pinIndex: index, pinEdge: index === keyIndex && !column.sticky }
-    })
-}
-
-function pinStyle(column) {
-    return column.pin ? { '--pin': `var(--dt-pin-${column.pinIndex}, 0px)` } : undefined
-}
-
-function measurePins(table, columns) {
-    const cells = table?.tHead?.rows[0]?.cells
-
-    if (!cells) {
-        return
-    }
-
-    let offset = 0
-
-    columns.forEach((column, index) => {
-        if (!column.pin) {
-            return
-        }
-
-        table.style.setProperty(`--dt-pin-${index}`, `${offset}px`)
-        offset += cells[index]?.getBoundingClientRect().width ?? 0
-    })
-}
 
 function keyOf(row, rowKey, index) {
     if (typeof rowKey === 'function') {
@@ -353,14 +313,7 @@ export function DataTable({
     const isEmpty = groups ? groups.every((group) => group.rows.length === 0) : rows.length === 0
     const table = useRef(null)
 
-    useLayoutEffect(() => measurePins(table.current, columns))
-
-    useEffect(() => {
-        const remeasure = () => measurePins(table.current, columns)
-        window.addEventListener('resize', remeasure)
-
-        return () => window.removeEventListener('resize', remeasure)
-    })
+    useColumnPins(table, columns)
 
     function changeSort(column) {
         const next = nextSort(activeSort, column)
