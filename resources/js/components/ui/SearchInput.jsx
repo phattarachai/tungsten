@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../lib/cn'
 import { strings } from '../../lib/strings'
 
+import { useInToolbar } from './TableToolbar'
+
 const SIZES = {
     sm: { input: 'h-6 w-48 max-w-full rounded pr-2 pl-6 text-[0.6875rem]', icon: 'left-1.5 size-3' },
-    md: { input: 'w-56 rounded-md py-1.5 pr-3 pl-8 text-[0.8125rem]', icon: 'left-2.5 size-3.5' },
+    md: { input: 'w-56 max-w-full rounded-md py-1.5 pr-3 pl-8 text-[0.8125rem]', icon: 'left-2.5 size-3.5' },
 }
 
 /**
@@ -17,6 +19,7 @@ const SIZES = {
 export function SearchInput({ value, onChange, onSearch, debounce = 300, placeholder = strings.search, size = 'sm', className, inputClassName }) {
     const timer = useRef(null)
     const input = useRef(null)
+    const inToolbar = useInToolbar()
     const [local, setLocal] = useState(value ?? '')
     const controlled = onChange !== undefined
 
@@ -47,7 +50,7 @@ export function SearchInput({ value, onChange, onSearch, debounce = 300, placeho
     }
 
     return (
-        <label className={cn('relative inline-flex items-center', className)}>
+        <label className={cn('relative inline-flex max-w-full min-w-0 items-center', inToolbar && 'grow basis-0 sm:grow-0 sm:basis-auto', className)}>
             <Search className={cn('pointer-events-none absolute text-zinc-400', SIZES[size].icon)} />
             <input
                 ref={input}
@@ -56,9 +59,10 @@ export function SearchInput({ value, onChange, onSearch, debounce = 300, placeho
                 onChange={(event) => change(event.target.value)}
                 placeholder={placeholder}
                 className={cn(
-                    'border border-zinc-300 bg-white text-zinc-700 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none',
+                    'min-w-0 border border-zinc-300 bg-white text-zinc-700 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none',
                     SIZES[size].input,
                     inputClassName,
+                    inToolbar && 'max-sm:w-full',
                 )}
             />
         </label>

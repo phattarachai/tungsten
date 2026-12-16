@@ -20,6 +20,29 @@ This file records anything released before that automation landed.
   the bell.
 - `sendJson` also resolves `redirected`. New strings: `allNotifications`, `moreNotifications`, `desktopNotifications`,
   `desktopBlocked`, `notificationSound`, `signedOut`, `signInAgain`.
+- **Added**: layout slots. `createTungstenApp({ slots: { banner, topbarEnd, search, shellEnd } })` puts the app's own
+  parts into the shell: a banner above the topbar (scrolls away, the topbar stays sticky), the topbar's end, a search of
+  its own in place of `GlobalSearch`, and a widget after the toasts. Each is a component given `{ panel }`, or a map by
+  panel id with `'*'`. `registerSlots()` does the same outside `createTungstenApp`. Nothing registered, nothing changes.
+- **Added**: `Panel::share(fn (Request $request) => [...])`, extra props for every page of one panel. Closure values
+  resolve only when asked for; a kernel prop name throws a `LogicException`.
+- **Added**: `PanelRegistry::entry(..., external: true)` opens that switcher row in a new tab and marks it ↗. Every
+  switcher row now carries `external` (false unless set).
+- **Added**: `FormActions` (a form's sticky save bar), `NavSwitcher` (a side nav as one button on a phone; `GroupedNav`
+  uses it below `lg`), `FormField labelClassName`, and on `RichText` `extensions`, `toolbar` and `toHtml`, with
+  `RichTextButton` from `@tungsten/rich-text`. The flash toast reads `status` as `tone`.
+- **Added** to the `@tungsten` barrel: `uid`, `sortRows`, `nextSort`, `sortValueOf`, `useCollapsedGroups`, `widthUnless`,
+  `RICH_TEXT_CLASS`, `registerSlots` and the `thaiDate` helpers (`parseIso`, `dayKey`, `dayOf`, `timeOf`, `monthOf`,
+  `addDays`, `addMonths`, `nowTime`, `formatSpokenDate`, `clampDate`, `BE_OFFSET`, `THAI_MONTHS`, `THAI_MONTHS_SHORT`,
+  `THAI_WEEKDAYS`).
+- **Changed**, on a phone: the panel's base font is 112.5% below `md` (125% from `md`); the topbar's panel chip drops
+  its label; a `DataTable` pins its key column (and a select / reorder column before it) while it scrolls sideways,
+  `sticky` columns pin at every width, and the empty message stays in view; `Pills`, `TabSection` and `Stepper` scroll
+  their active item into view; a toolbar `SearchInput` takes the whole row; pagination shows `n/m` instead of page
+  buttons; a `DateRangePicker` with time stacks its two ends; `RecordLayout` keeps the pager with its divider.
+- **Fixed**: tooltips, `ActionMenu` and `Dropdown` stay on screen near an edge; a `FormField` wraps its input under the
+  label in a narrow box instead of squeezing it; a long `PageHeader` title no longer pushes its actions off screen;
+  `DataList` meta items don't break mid-item.
 
 ## v0.3.6 — 2026-11-18
 

@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react'
 import { ChevronDown, CircleHelp, PanelLeft } from 'lucide-react'
 
 import { cn } from '../../lib/cn'
+import { renderSlot } from '../../lib/slots'
 
 import { opensInPanel, useHelpPanel } from './helpContext'
 import { Avatar } from './Avatar'
@@ -39,7 +40,7 @@ function UserMenu({ user }) {
         <details className="group relative">
             <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1.5 py-0.5 hover:bg-topbar-hover">
                 <Avatar person={{ avatar: user.avatar, name: user.name }} className="size-6 text-xs" />
-                <ChevronDown className="size-3.5 text-zinc-400" />
+                <ChevronDown className="hidden size-3.5 text-zinc-400 md:block" />
             </summary>
             <div className="absolute right-0 z-40 mt-1 w-52 group-open:animate-panel-drop overflow-hidden rounded-md border border-zinc-200 bg-white shadow-lg">
                 <div className="border-b border-zinc-100 px-3 py-2">
@@ -90,8 +91,8 @@ function HelpButton({ url }) {
 }
 
 /**
- * `search` replaces the global search box (shown when the panel has `globalSearch()`); `toolbar` holds a page's own
- * topbar controls.
+ * `search` replaces the global search box (shown when the panel has `globalSearch()`), as does an app's `search` slot;
+ * `toolbar` holds a page's own topbar controls, followed by the app's `topbarEnd` slot.
  */
 export function Topbar({ sidebarClosed, onToggleSidebar, toolbar, search }) {
     const { auth, panel, breadcrumbs } = usePage().props
@@ -102,7 +103,7 @@ export function Topbar({ sidebarClosed, onToggleSidebar, toolbar, search }) {
 
 
     return (
-        <header className="panel-topbar sticky top-0 z-20 flex h-10 items-center justify-between gap-3 border-b border-topbar-line bg-topbar px-3">
+        <header className="panel-topbar sticky top-0 z-20 flex h-10 items-center justify-between gap-2 border-b border-topbar-line bg-topbar px-2 md:gap-3 md:px-3">
             <div className="flex min-w-0 items-center gap-2">
                 {onToggleSidebar && (
                     <button type="button" onClick={onToggleSidebar} className="rounded p-1 text-zinc-500 hover:bg-topbar-hover" aria-label={strings.toggleSidebar}>
@@ -114,9 +115,10 @@ export function Topbar({ sidebarClosed, onToggleSidebar, toolbar, search }) {
                 </div>
                 <Breadcrumbs items={breadcrumbs} />
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-                {search ?? (panel.search && <GlobalSearch url={panel.search} />)}
+            <div className="flex shrink-0 items-center gap-1 md:gap-2">
+                {search ?? renderSlot('search', panel) ?? (panel.search && <GlobalSearch url={panel.search} />)}
                 {toolbar}
+                {renderSlot('topbarEnd', panel)}
                 {panel.notifications && <NotificationBell {...panel.notifications} user={auth?.user?.id} />}
                 <HelpButton url={panel.help} />
                 {auth?.user && <UserMenu user={{ ...auth.user, logoutUrl: auth.logoutUrl, profileUrl: auth.profileUrl }} />}

@@ -21,7 +21,14 @@ function normalise(flash) {
         return null
     }
 
-    return typeof flash === 'string' ? { message: flash, tone: 'success' } : { message: flash.message, tone: TONES[flash.tone] ? flash.tone : 'success' }
+    if (typeof flash === 'string') {
+        return { message: flash, tone: 'success' }
+    }
+
+    // `status` is accepted as another name for `tone` (`->with('flash', ['message' => …, 'status' => 'error'])`).
+    const tone = flash.tone ?? flash.status
+
+    return { message: flash.message, tone: TONES[tone] ? tone : 'success' }
 }
 
 /**

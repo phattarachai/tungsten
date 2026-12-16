@@ -42,6 +42,8 @@ trait HasBranding
 
     private ?string $replaces = null;
 
+    private ?string $section = null;
+
     public function description(string $description): self
     {
         $this->description = $description;
@@ -142,6 +144,16 @@ trait HasBranding
     }
 
     /**
+     * The switcher column this panel's row goes in: rows sharing a label sit under it as one column, in first-seen order.
+     */
+    public function section(?string $label): self
+    {
+        $this->section = $label;
+
+        return $this;
+    }
+
+    /**
      * The switcher entry this panel is migrating; the switcher draws it as a chip on that entry's row.
      */
     public function replaces(string $entryId): self
@@ -222,5 +234,10 @@ trait HasBranding
     public function getReplaces(): ?string
     {
         return $this->replaces;
+    }
+
+    public function getSection(): ?string
+    {
+        return $this->section;
     }
 }

@@ -119,6 +119,7 @@ export function DateRangePicker({
                 className={cn(
                     'flex h-8 min-w-0 flex-1 items-center px-3 text-left focus:outline-none',
                     which === 'start' ? 'rounded-l-md' : 'pr-14',
+                    time && (which === 'end' ? 'max-sm:flex-none max-sm:border-t max-sm:border-zinc-200' : 'max-sm:flex-none max-sm:pr-14'),
                     open && phase === which && 'bg-zinc-50 shadow-[inset_0_-2px_0_var(--color-zinc-900)]',
                 )}
             >
@@ -128,9 +129,9 @@ export function DateRangePicker({
     }
 
     return (
-        <span ref={anchor} className={pickerFrame({ open, invalid, disabled, className })}>
+        <span ref={anchor} className={cn(pickerFrame({ open, invalid, disabled, className }), time && 'max-sm:flex-col max-sm:items-stretch')}>
             {half('start', start, strings.startDate)}
-            <ArrowRight className="size-3 shrink-0 text-zinc-400" />
+            <ArrowRight className={cn('size-3 shrink-0 text-zinc-400', time && 'max-sm:hidden')} />
             {half('end', end, strings.endDate)}
             <span className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
                 {clearable && (start || end) && !disabled && (

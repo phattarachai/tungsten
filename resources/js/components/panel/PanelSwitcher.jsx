@@ -44,21 +44,79 @@ function ReplacementButton({ entry }) {
 
 function PanelRow({ entry, replacements }) {
     return (
-        <div className={cn('flex items-stretch rounded hover:bg-zinc-50', entry.current && 'bg-brand-50 hover:bg-brand-50')}>
-            <a href={urlOf(entry.url)} className="flex min-w-0 flex-1 items-start gap-2.5 px-2 py-1.5">
+        <div className={cn('flex items-stretch rounded-md hover:bg-zinc-50', entry.current && 'bg-brand-50 hover:bg-brand-50')}>
+            <a href={urlOf(entry.url)} {...(entry.external ? { target: '_blank', rel: 'noopener' } : {})} className="flex min-w-0 flex-1 items-start gap-2.5 px-2.5 py-2">
                 <PanelChip entry={entry} className="mt-0.5" />
                 <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1 text-[0.8125rem] font-medium text-zinc-900">
                         <span className="truncate">{entry.label}</span>
                         {entry.current && <Check className="size-3.5 text-brand-600" />}
+                        {entry.external && <ArrowUpRight className="size-3 shrink-0 text-zinc-400" aria-hidden />}
                     </span>
-                    <span className="block truncate text-[0.6875rem] text-zinc-500">{entry.description}</span>
+                    <span className="line-clamp-2 text-[0.6875rem] leading-snug text-zinc-500">{entry.description}</span>
                 </span>
             </a>
             {replacements.map((replacement) => (
                 <ReplacementButton key={replacement.id} entry={replacement} />
             ))}
         </div>
+    )
+}
+
+const COLUMN_WIDTHS = ['w-72', 'w-72', 'w-72 sm:w-[30rem]', 'w-72 sm:w-[30rem] lg:w-[44rem]']
+
+function rowsOf(entries, panels) {
+    return entries.map((entry) => <PanelRow key={entry.id} entry={entry} replacements={panels.filter((replacement) => replacement.replaces === entry.id)} />)
+}
+
+/**
+ * The rows that have a `section`, grouped by it in first-seen order; a chip row (`replaces`) never opens a section.
+ */
+function sectionsOf(panels) {
+    const sections = []
+
+    for (const entry of panels.filter((row) => !row.replaces && row.section)) {
+        const section = sections.find((candidate) => candidate.label === entry.section)
+
+        section ? section.entries.push(entry) : sections.push({ label: entry.section, entries: [entry] })
+    }
+
+    return sections
+}
+
+/**
+ * No sections: one list, with a divider after each row marked `divider_after`.
+ */
+function PanelList({ panels }) {
+    return panels
+        .filter((entry) => !entry.replaces)
+        .map((entry) => (
+            <div key={entry.id}>
+                <PanelRow entry={entry} replacements={panels.filter((replacement) => replacement.replaces === entry.id)} />
+                {entry.divider_after && <div className="my-1 border-t border-zinc-100" />}
+            </div>
+        ))
+}
+
+/**
+ * One titled column per section, up to three side by side; they stack on a narrow screen. Rows without a section
+ * follow under the columns.
+ */
+function SectionColumns({ sections, panels }) {
+    const loose = panels.filter((entry) => !entry.replaces && !entry.section)
+
+    return (
+        <>
+            <div className={cn('grid grid-cols-1 gap-x-2 gap-y-1', sections.length > 1 && 'sm:grid-cols-2', sections.length > 2 && 'lg:grid-cols-3')}>
+                {sections.map((section) => (
+                    <section key={section.label} className="min-w-0">
+                        <h3 className="px-2.5 pt-1 pb-1.5 text-[0.6875rem] font-semibold tracking-wide text-zinc-400">{section.label}</h3>
+                        {rowsOf(section.entries, panels)}
+                    </section>
+                ))}
+            </div>
+            {loose.length > 0 && <div className="mt-1 border-t border-zinc-100 pt-1">{rowsOf(loose, panels)}</div>}
+        </>
     )
 }
 
@@ -88,6 +146,8 @@ export function PanelSwitcher({ compact = false }) {
     const brand = panel?.brand
     const env = panel?.env ?? null
 
+    const sections = sectionsOf(panels)
+
     useCloseOnOutside(details)
 
     if (!current) {
@@ -103,22 +163,20 @@ export function PanelSwitcher({ compact = false }) {
                 )}
             >
                 <PanelChip entry={brand ? { ...current, icon: brand.icon, logo: brand.logo } : current} className={compact ? 'size-5 text-[0.5625rem]' : undefined} />
-                <BrandLabel label={brand?.label ?? current.label} env={compact ? null : env} />
+                <BrandLabel label={brand?.label ?? current.label} env={compact ? null : env} className={compact ? 'hidden md:inline' : undefined} />
                 {brand?.tag && (
-                    <span className={cn('shrink-0 rounded px-1 text-[0.625rem] leading-4 font-semibold', compact ? 'bg-zinc-100 text-zinc-500' : 'bg-rail-active text-rail-muted')}>{brand.tag}</span>
+                    <span className={cn('shrink-0 rounded px-1 text-[0.625rem] leading-4 font-semibold', compact ? 'hidden bg-zinc-100 text-zinc-500 md:inline' : 'bg-rail-active text-rail-muted')}>{brand.tag}</span>
                 )}
                 {compact && env && <Badge tone={env.tone}>{env.label}</Badge>}
-                <ChevronsUpDown className={cn('ml-auto size-3.5 shrink-0', compact ? 'text-zinc-400' : 'text-rail-muted')} />
+                <ChevronsUpDown className={cn('ml-auto size-3.5 shrink-0', compact ? 'hidden text-zinc-400 md:block' : 'text-rail-muted')} />
             </summary>
-            <div className="absolute left-0 z-50 mt-1 w-72 group-open:animate-panel-drop rounded-md border border-zinc-200 bg-white p-1 shadow-lg">
-                {panels
-                    .filter((entry) => !entry.replaces)
-                    .map((entry) => (
-                        <div key={entry.id}>
-                            <PanelRow entry={entry} replacements={panels.filter((replacement) => replacement.replaces === entry.id)} />
-                            {entry.divider_after && <div className="my-1 border-t border-zinc-100" />}
-                        </div>
-                    ))}
+            <div
+                className={cn(
+                    'absolute left-0 z-50 mt-1 max-h-[calc(100vh-5rem)] max-w-[calc(100vw-1.5rem)] overflow-y-auto group-open:animate-panel-drop rounded-lg border border-zinc-200 bg-white p-2 shadow-lg',
+                    COLUMN_WIDTHS[Math.min(sections.length, 3)],
+                )}
+            >
+                {sections.length > 0 ? <SectionColumns sections={sections} panels={panels} /> : <PanelList panels={panels} />}
                 {links.length > 0 && <FooterLinks links={links} />}
             </div>
         </details>

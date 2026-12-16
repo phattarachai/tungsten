@@ -28,10 +28,10 @@ export function RecordLayout({ title, subtitle, inactive = false, tabs, meta, ac
                             {meta && actions && <span className="h-5 w-px bg-zinc-200" aria-hidden />}
                             {actions}
                             {pager && (
-                                <>
-                                    {(meta || actions) && <span className="h-5 w-px bg-zinc-200" aria-hidden />}
+                                <span className="flex items-center gap-2 max-sm:ml-auto">
+                                    {(meta || actions) && <span className="h-5 w-px bg-zinc-200 max-sm:hidden" aria-hidden />}
                                     <RecordPager previousUrl={carry(pager.previous_url)} nextUrl={carry(pager.next_url)} />
-                                </>
+                                </span>
                             )}
                         </>
                     ) : undefined

@@ -9,7 +9,8 @@ import { cn } from '../../lib/cn'
 import { RICH_TEXT_CLASS } from '../../lib/richText'
 import { strings } from '../../lib/strings'
 
-function ToolButton({ label, active = false, disabled = false, onClick, children }) {
+/** A toolbar button styled like the editor's own, for a `toolbar` render prop (`RichTextButton` from `@tungsten/rich-text`). */
+export function ToolButton({ label, active = false, disabled = false, onClick, children }) {
     return (
         <button
             type="button"
@@ -66,8 +67,20 @@ function UrlBar({ initial = '', label, applyLabel, onApply, onClose }) {
 }
 
 /** The editor's HTML, '' when it holds nothing but an empty paragraph. */
-function htmlOf(editor) {
-    return editor.isEmpty ? '' : editor.getHTML()
+function htmlOf(editor, toHtml) {
+    if (editor.isEmpty) {
+        return ''
+    }
+
+    return toHtml ? toHtml(editor) : editor.getHTML()
+}
+
+function withExtensions(kit, extensions) {
+    if (typeof extensions === 'function') {
+        return extensions(kit)
+    }
+
+    return extensions ? [...kit, ...extensions] : kit
 }
 
 function useToolbarState(editor) {
@@ -98,8 +111,13 @@ function useToolbarState(editor) {
  * is normalised once the text is edited; the HTML button shows and edits the source as it is. Re-key it to load
  * another record. Import from `@tungsten/rich-text` (it needs the Tiptap packages); show stored HTML read-only with
  * `RichTextView` from `@tungsten`.
+ *
+ * An app that needs more (alignment, colour, video embeds) brings its own Tiptap extensions:
+ * - `extensions`: a list added after the kit's, or `(kit) => list` to replace or reconfigure them (read once, on mount);
+ * - `toolbar`: `(editor, { disabled }) => node`, extra buttons before undo / redo (`disabled` while the source is shown);
+ * - `toHtml`: `(editor) => html`, what `onChange` gets instead of the editor's HTML (called only when it isn't empty).
  */
-export function RichText({ id, value, onChange, placeholder, headings = true, onUploadImage, minHeight = '8rem', invalid = false, className }) {
+export function RichText({ id, value, onChange, placeholder, headings = true, onUploadImage, minHeight = '8rem', invalid = false, extensions, toolbar, toHtml, className }) {
     const [bar, setBar] = useState(null)
     const [source, setSource] = useState(false)
     const [uploading, setUploading] = useState(false)
@@ -108,19 +126,22 @@ export function RichText({ id, value, onChange, placeholder, headings = true, on
 
     const editor = useEditor({
         immediatelyRender: false,
-        extensions: [
-            // No trailing empty paragraph and no target/rel added to links: the stored HTML changes only where it's edited.
-            StarterKit.configure({
-                heading: { levels: [2, 3] },
-                trailingNode: false,
-                link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null } },
-            }),
-            Image,
-            Placeholder.configure({ placeholder: placeholder ?? '' }),
-        ],
+        extensions: withExtensions(
+            [
+                // No trailing empty paragraph and no target/rel added to links: the stored HTML changes only where it's edited.
+                StarterKit.configure({
+                    heading: { levels: [2, 3] },
+                    trailingNode: false,
+                    link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null } },
+                }),
+                Image,
+                Placeholder.configure({ placeholder: placeholder ?? '' }),
+            ],
+            extensions,
+        ),
         content: value ?? '',
         onUpdate: ({ editor: current }) => {
-            latest.current = htmlOf(current)
+            latest.current = htmlOf(current, toHtml)
             onChange(latest.current)
         },
         editorProps: {
@@ -202,6 +223,7 @@ export function RichText({ id, value, onChange, placeholder, headings = true, on
                         <Upload className="size-3.5" />
                     </ToolButton>
                 )}
+                {toolbar && editor && toolbar(editor, { disabled: source })}
                 <span className="ml-auto" />
                 <ToolButton label={strings.richTextUndo} disabled={source || !state?.canUndo} onClick={() => run((chain) => chain.undo())}>
                     <Undo2 className="size-3.5" />

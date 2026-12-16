@@ -19,7 +19,7 @@ function MetaLine({ items, className }) {
     return (
         <div className={cn("flex flex-wrap items-center text-[0.6875rem] text-zinc-500 tabular-nums [&>*+*]:before:mx-1.5 [&>*+*]:before:text-zinc-300 [&>*+*]:before:content-['·']", className)}>
             {shown.map((item, index) => (
-                <span key={index}>{item}</span>
+                <span key={index} className="whitespace-nowrap">{item}</span>
             ))}
         </div>
     )

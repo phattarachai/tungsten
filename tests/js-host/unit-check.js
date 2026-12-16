@@ -1,13 +1,31 @@
 // Pure kit helpers checked under Node: `npm run unit` (CI runs it next to the build and the SSR render).
 import assert from 'node:assert/strict'
 
-import { applyQuery } from '@tungsten'
+import { applyQuery, registerSlots } from '@tungsten'
+import { slotComponent } from '@tungsten/lib/slots'
 import { bodyText, claimIds, countedTitle, dismissToast, expireToasts, extendToasts, intake, NO_TOASTS, pollDelay, pushToasts, removeLeft, syncToasts, verdict, WINDOW } from '@tungsten/lib/notices'
 
 const notice = (id, minute = 0, more = {}) => ({ id, title: id, body: null, url: null, read: false, at: `2026-11-25T10:${String(minute).padStart(2, '0')}:00+07:00`, ...more })
 const ids = (stack) => stack.shown.map((toast) => toast.item.id)
 
 const checks = {
+    'slots: a component for every panel, or one per panel id with a * fallback; nothing registered is null': () => {
+        const Banner = () => null
+        const Shop = () => null
+        const Rest = () => null
+        assert.equal(slotComponent('banner', 'admin'), null)
+
+        registerSlots({ banner: { shop: Shop, '*': Rest }, topbarEnd: Banner })
+        assert.equal(slotComponent('banner', 'shop'), Shop)
+        assert.equal(slotComponent('banner', 'admin'), Rest)
+        assert.equal(slotComponent('topbarEnd', 'admin'), Banner)
+        assert.equal(slotComponent('search', 'admin'), null)
+
+        registerSlots({ banner: { shop: Shop } })
+        assert.equal(slotComponent('banner', 'admin'), null, 'no fallback, nothing for other panels')
+        assert.throws(() => registerSlots({ footer: Banner }), /unknown layout slot \[footer\]/)
+    },
+
     'clears an array filter Inertia wrote in indexed form': () =>
         assert.equal(applyQuery('/admin/orders?type[0]=a&type[1]=b&search=x', { type: null }), '/admin/orders?search=x'),
 
